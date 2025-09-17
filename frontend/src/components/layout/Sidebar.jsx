@@ -160,36 +160,19 @@ const Sidebar = ({ user, onLogout }) => {
                 </DialogContent>
               </Dialog>
 
-              <Dialog open={isUploadOpen} onOpenChange={setIsUploadOpen}>
-                <DialogTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="p-1 h-6 w-6 text-gray-400 hover:text-white"
-                  >
-                    <Upload className="h-4 w-4" />
-                  </Button>
-                </DialogTrigger>
-                <DialogContent className="bg-gray-900 border-gray-700">
-                  <DialogHeader>
-                    <DialogTitle className="text-white">Upload Song</DialogTitle>
-                  </DialogHeader>
-                  <div className="space-y-4 py-4">
-                    <div className="border-2 border-dashed border-gray-700 rounded-lg p-8 text-center">
-                      <Upload className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                      <p className="text-gray-400 mb-2">Drag and drop your audio files here</p>
-                      <p className="text-gray-500 text-sm">or click to browse</p>
-                      <Button
-                        variant="outline"
-                        className="mt-4 border-gray-700 text-white hover:bg-gray-800"
-                        onClick={handleUploadSong}
-                      >
-                        Choose Files
-                      </Button>
-                    </div>
-                  </div>
-                </DialogContent>
-              </Dialog>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  toast({
+                    title: "Upload Song",
+                    description: "Go to Your Library > Songs tab to upload music files.",
+                  });
+                }}
+                className="p-1 h-6 w-6 text-gray-400 hover:text-white"
+              >
+                <Upload className="h-4 w-4" />
+              </Button>
             </div>
           </div>
 

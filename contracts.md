@@ -9,6 +9,7 @@
 - **Home Page**: Recently played, popular songs, playlists with hover effects
 - **Search Page**: Real-time search with results display and genre browsing
 - **Library Page**: Playlists and songs management with create functionality
+- **Song Upload**: Complete multi-step upload modal with file validation, metadata entry, cover art support, and progress tracking
 - **Playlist Page**: Detailed playlist view with song list and controls
 - **Responsive Design**: Dark theme with Spotify-like aesthetics
 

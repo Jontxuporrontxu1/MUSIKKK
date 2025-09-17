@@ -240,6 +240,15 @@ const LibraryPage = ({
         </TabsContent>
 
         <TabsContent value="songs" className="space-y-6">
+          {/* Upload Song Button */}
+          <Button 
+            onClick={() => setIsUploadModalOpen(true)}
+            className="bg-green-500 hover:bg-green-600 text-black"
+          >
+            <Upload className="mr-2 h-4 w-4" />
+            Upload Song
+          </Button>
+
           {/* Songs Grid */}
           <div>
             <p className="text-gray-400 mb-4">{songs.length} songs in your library</p>

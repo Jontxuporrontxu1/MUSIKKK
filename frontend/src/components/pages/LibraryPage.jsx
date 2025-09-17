@@ -260,6 +260,13 @@ const LibraryPage = ({
           </div>
         </TabsContent>
       </Tabs>
+
+      {/* Upload Modal */}
+      <SongUploadModal
+        isOpen={isUploadModalOpen}
+        onClose={() => setIsUploadModalOpen(false)}
+        onSongUploaded={onSongUploaded}
+      />
     </div>
   );
 };

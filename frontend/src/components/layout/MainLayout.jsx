@@ -306,6 +306,7 @@ const MainLayout = ({ user, onLogout }) => {
                     onPlaySong={playSong}
                     onToggleLike={toggleLikeSong}
                     onCreatePlaylist={createPlaylist}
+                    onSongUploaded={addNewSong}
                   />
                 } 
               />

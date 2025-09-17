@@ -58,15 +58,6 @@ const Sidebar = ({ user, onLogout }) => {
     setIsCreatePlaylistOpen(false);
   };
 
-  const handleUploadSong = () => {
-    // Mock upload functionality
-    toast({
-      title: "Upload feature",
-      description: "Song upload will be implemented with backend integration.",
-    });
-    setIsUploadOpen(false);
-  };
-
   return (
     <div className="w-64 bg-black flex flex-col h-full border-r border-gray-800">
       {/* Logo */}

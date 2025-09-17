@@ -16,10 +16,12 @@ const LibraryPage = ({
   likedSongs, 
   onPlaySong, 
   onToggleLike, 
-  onCreatePlaylist 
+  onCreatePlaylist,
+  onSongUploaded 
 }) => {
   const [viewMode, setViewMode] = useState('grid'); // 'grid' or 'list'
   const [isCreatePlaylistOpen, setIsCreatePlaylistOpen] = useState(false);
+  const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const [playlistName, setPlaylistName] = useState('');
   const [playlistDescription, setPlaylistDescription] = useState('');
   const { toast } = useToast();

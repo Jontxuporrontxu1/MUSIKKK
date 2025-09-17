@@ -6,8 +6,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import { Textarea } from '../ui/textarea';
-import { Play, Heart, Plus, Music, List, Grid3X3 } from 'lucide-react';
+import { Play, Heart, Plus, Music, List, Grid3X3, Upload } from 'lucide-react';
 import { useToast } from '../../hooks/use-toast';
+import SongUploadModal from '../upload/SongUploadModal';
 
 const LibraryPage = ({ 
   songs, 

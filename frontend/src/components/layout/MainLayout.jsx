@@ -30,6 +30,10 @@ const MainLayout = ({ user, onLogout }) => {
   const [playlists, setPlaylists] = useState(mockPlaylists);
   const [likedSongs, setLikedSongs] = useState(mockSongs.filter(song => song.liked));
 
+  const addNewSong = (newSong) => {
+    setSongs(prevSongs => [...prevSongs, newSong]);
+  };
+
   // Initialize audio element
   useEffect(() => {
     const audio = new Audio();

@@ -20,7 +20,6 @@ const Sidebar = ({ user, onLogout }) => {
   const location = useLocation();
   const { toast } = useToast();
   const [isCreatePlaylistOpen, setIsCreatePlaylistOpen] = useState(false);
-  const [isUploadOpen, setIsUploadOpen] = useState(false);
   const [playlistName, setPlaylistName] = useState('');
   const [playlistDescription, setPlaylistDescription] = useState('');
 

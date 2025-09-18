@@ -323,6 +323,10 @@ const MainLayout = ({ user, onLogout }) => {
                   />
                 } 
               />
+              <Route 
+                path="/filestack-test" 
+                element={<FilestackTestPage />} 
+              />
             </Routes>
           </div>
         </main>

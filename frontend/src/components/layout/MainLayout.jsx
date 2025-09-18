@@ -6,6 +6,7 @@ import HomePage from '../pages/HomePage';
 import SearchPage from '../pages/SearchPage';
 import LibraryPage from '../pages/LibraryPage';
 import PlaylistPage from '../pages/PlaylistPage';
+import FilestackTestPage from '../pages/FilestackTestPage';
 import { mockSongs, mockPlaylists } from '../../mockData';
 
 const MainLayout = ({ user, onLogout }) => {

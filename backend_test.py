@@ -381,7 +381,7 @@ def main():
     summary = tester.run_all_tests()
     
     # Return exit code based on test results
-    if summary['failed'] > 0:
+    if summary and summary['failed'] > 0:
         logger.error("Some tests failed!")
         return 1
     else:

@@ -7,159 +7,193 @@ import { Textarea } from '../ui/textarea';
 import { Progress } from '../ui/progress';
 import { Upload, Music, X, Image } from 'lucide-react';
 import { useToast } from '../../hooks/use-toast';
+import { filestackService } from '../../services/filestack';
+import { songsAPI } from '../../services/api';
 
 const SongUploadModal = ({ isOpen, onClose, onSongUploaded }) => {
-  const [uploadStep, setUploadStep] = useState('select'); // 'select', 'metadata', 'uploading', 'complete'
-  const [selectedFile, setSelectedFile] = useState(null);
-  const [coverFile, setCoverFile] = useState(null);
+  const [uploadStep, setUploadStep] = useState('select'); // 'select', 'metadata', 'uploading', 'complete'  
+  const [selectedAudioFile, setSelectedAudioFile] = useState(null);
+  const [selectedCoverFile, setSelectedCoverFile] = useState(null);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [songMetadata, setSongMetadata] = useState({
     title: '',
     artist: '',
     album: '',
+    genre: '',
     cover: null
   });
   
-  const fileInputRef = useRef(null);
-  const coverInputRef = useRef(null);
   const { toast } = useToast();
 
-  const handleFileSelect = (event) => {
-    const file = event.target.files[0];
-    if (file) {
-      // Validate file type
-      const validTypes = ['audio/mp3', 'audio/mpeg', 'audio/wav', 'audio/m4a'];
-      if (!validTypes.includes(file.type)) {
-        toast({
-          title: "Invalid file type",
-          description: "Please select an MP3, WAV, or M4A file.",
-          variant: "destructive",
-        });
-        return;
-      }
+  const handleAudioFileSelect = async () => {
+    if (!filestackService.isConfigured()) {
+      toast({
+        title: "Configuration Error",
+        description: "Filestack is not configured. Please check your API key.",
+        variant: "destructive",
+      });
+      return;
+    }
 
-      // Validate file size (max 50MB)
-      const maxSize = 50 * 1024 * 1024;
-      if (file.size > maxSize) {
-        toast({
-          title: "File too large",
-          description: "Please select a file smaller than 50MB.",
-          variant: "destructive",
-        });
-        return;
-      }
+    try {
+      const result = await filestackService.pickAudioFile({
+        onUploadProgress: (progress) => {
+          console.log('Upload progress:', progress);
+        }
+      });
 
-      setSelectedFile(file);
-      
-      // Try to extract metadata from filename
-      const filename = file.name.replace(/\.[^/.]+$/, ""); // Remove extension
-      const parts = filename.split(' - ');
-      if (parts.length >= 2) {
-        setSongMetadata({
-          ...songMetadata,
-          artist: parts[0].trim(),
-          title: parts[1].trim()
-        });
-      } else {
-        setSongMetadata({
-          ...songMetadata,
-          title: filename
-        });
+      if (result) {
+        setSelectedAudioFile(result);
+        
+        // Try to extract metadata from filename
+        const filename = result.filename.replace(/\.[^/.]+$/, ""); // Remove extension
+        const parts = filename.split(' - ');
+        if (parts.length >= 2) {
+          setSongMetadata({
+            ...songMetadata,
+            artist: parts[0].trim(),
+            title: parts[1].trim()
+          });
+        } else {
+          setSongMetadata({
+            ...songMetadata,
+            title: filename
+          });
+        }
+        
+        setUploadStep('metadata');
       }
-      
-      setUploadStep('metadata');
+    } catch (error) {
+      console.error('Error selecting audio file:', error);
+      toast({
+        title: "Error",
+        description: "Failed to select audio file. Please try again.",
+        variant: "destructive",
+      });
     }
   };
 
-  const handleCoverSelect = (event) => {
-    const file = event.target.files[0];
-    if (file) {
-      // Validate image file
-      if (!file.type.startsWith('image/')) {
-        toast({
-          title: "Invalid file type",
-          description: "Please select an image file.",
-          variant: "destructive",
-        });
-        return;
-      }
+  const handleCoverFileSelect = async () => {
+    if (!filestackService.isConfigured()) {
+      toast({
+        title: "Configuration Error", 
+        description: "Filestack is not configured. Please check your API key.",
+        variant: "destructive",
+      });
+      return;
+    }
 
-      setCoverFile(file);
-      
-      // Create preview URL
-      const reader = new FileReader();
-      reader.onload = (e) => {
+    try {
+      const result = await filestackService.pickImageFile({
+        imageMax: [800, 800], // Resize to max 800x800
+        onUploadProgress: (progress) => {
+          console.log('Cover upload progress:', progress);
+        }
+      });
+
+      if (result) {
+        setSelectedCoverFile(result);
         setSongMetadata({
           ...songMetadata,
-          cover: e.target.result
+          cover: result.url
         });
-      };
-      reader.readAsDataURL(file);
+      }
+    } catch (error) {
+      console.error('Error selecting cover file:', error);
+      toast({
+        title: "Error",
+        description: "Failed to select cover image. Please try again.",
+        variant: "destructive",
+      });
     }
   };
 
-  const simulateUpload = () => {
+  const handleUpload = async () => {
     setUploadStep('uploading');
     setUploadProgress(0);
 
-    // Simulate upload progress
-    const interval = setInterval(() => {
-      setUploadProgress(prev => {
-        const newProgress = prev + Math.random() * 15;
-        if (newProgress >= 100) {
-          clearInterval(interval);
-          handleUploadComplete();
-          return 100;
-        }
-        return newProgress;
+    try {
+      // Prepare form data for API
+      const formData = new FormData();
+      formData.append('title', songMetadata.title);
+      formData.append('artist', songMetadata.artist);
+      if (songMetadata.album) formData.append('album', songMetadata.album);
+      if (songMetadata.genre) formData.append('genre', songMetadata.genre);
+      
+      // Add file handles from Filestack
+      formData.append('audio_file_handle', selectedAudioFile.handle);
+      if (selectedCoverFile) {
+        formData.append('cover_file_handle', selectedCoverFile.handle);
+      }
+
+      // Simulate progress for user feedback
+      const progressInterval = setInterval(() => {
+        setUploadProgress(prev => {
+          const newProgress = prev + Math.random() * 10;
+          return newProgress >= 90 ? 90 : newProgress;
+        });
+      }, 200);
+
+      // Upload song via API
+      const result = await songsAPI.uploadSong(formData);
+      
+      clearInterval(progressInterval);
+      setUploadProgress(100);
+      
+      // Create song object for local state
+      const newSong = {
+        id: result.id,
+        title: result.title,
+        artist: result.artist,
+        album: result.album,
+        genre: result.genre,
+        duration: result.duration || '3:45', // Fallback duration
+        durationSeconds: result.duration || 225,
+        cover: result.cover_url,
+        audioUrl: result.audio_url,
+        liked: result.liked,
+        uploadedAt: result.created_at
+      };
+
+      // Add to library
+      onSongUploaded(newSong);
+      
+      setUploadStep('complete');
+      
+      toast({
+        title: "Upload successful!",
+        description: `"${newSong.title}" has been added to your library.`,
       });
-    }, 200);
-  };
 
-  const handleUploadComplete = () => {
-    // Create audio URL for playback (mock)
-    const audioUrl = URL.createObjectURL(selectedFile);
-    
-    // Create the new song object
-    const newSong = {
-      id: `song-${Date.now()}`,
-      title: songMetadata.title || selectedFile.name,
-      artist: songMetadata.artist || 'Unknown Artist',
-      album: songMetadata.album || 'Unknown Album',
-      duration: '3:45', // Would be extracted from actual audio file
-      durationSeconds: 225,
-      cover: songMetadata.cover || null,
-      audioUrl: audioUrl,
-      liked: false,
-      uploadedAt: new Date().toISOString()
-    };
+      // Reset form after delay
+      setTimeout(() => {
+        resetForm();
+        onClose();
+      }, 2000);
 
-    // Add to library
-    onSongUploaded(newSong);
-    
-    setUploadStep('complete');
-    
-    toast({
-      title: "Upload successful!",
-      description: `"${newSong.title}" has been added to your library.`,
-    });
-
-    // Reset form after delay
-    setTimeout(() => {
-      resetForm();
-      onClose();
-    }, 2000);
+    } catch (error) {
+      console.error('Error uploading song:', error);
+      setUploadStep('metadata');
+      setUploadProgress(0);
+      
+      toast({
+        title: "Upload failed",
+        description: error.response?.data?.detail || "Failed to upload song. Please try again.",
+        variant: "destructive",
+      });
+    }
   };
 
   const resetForm = () => {
     setUploadStep('select');
-    setSelectedFile(null);
-    setCoverFile(null);
+    setSelectedAudioFile(null);
+    setSelectedCoverFile(null);
     setUploadProgress(0);
     setSongMetadata({
       title: '',
       artist: '',
       album: '',
+      genre: '',
       cover: null
     });
   };
@@ -187,24 +221,18 @@ const SongUploadModal = ({ isOpen, onClose, onSongUploaded }) => {
             <div className="space-y-4">
               <div 
                 className="border-2 border-dashed border-gray-600 rounded-lg p-8 text-center cursor-pointer hover:border-gray-500 transition-colors"
-                onClick={() => fileInputRef.current?.click()}
+                onClick={handleAudioFileSelect}
               >
                 <Music className="h-12 w-12 text-gray-400 mx-auto mb-4" />
                 <p className="text-gray-300 mb-2">Select your audio file</p>
                 <p className="text-gray-500 text-sm mb-4">
-                  Supports MP3, WAV, M4A (max 50MB)
+                  Supports MP3, WAV, M4A (max 50MB)<br/>
+                  Files will be uploaded to Filestack
                 </p>
                 <Button variant="outline" className="border-gray-600 text-white hover:bg-gray-800">
                   Choose File
                 </Button>
               </div>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="audio/*"
-                onChange={handleFileSelect}
-                className="hidden"
-              />
             </div>
           )}
 
@@ -214,9 +242,9 @@ const SongUploadModal = ({ isOpen, onClose, onSongUploaded }) => {
               <div className="flex items-center space-x-3 p-3 bg-gray-800 rounded-lg">
                 <Music className="h-8 w-8 text-green-500" />
                 <div className="flex-1 min-w-0">
-                  <p className="text-white font-medium truncate">{selectedFile?.name}</p>
+                  <p className="text-white font-medium truncate">{selectedAudioFile?.filename}</p>
                   <p className="text-gray-400 text-sm">
-                    {(selectedFile?.size / (1024 * 1024)).toFixed(1)} MB
+                    {selectedAudioFile?.size ? (selectedAudioFile.size / (1024 * 1024)).toFixed(1) + ' MB' : 'Unknown size'}
                   </p>
                 </div>
                 <Button
@@ -263,6 +291,16 @@ const SongUploadModal = ({ isOpen, onClose, onSongUploaded }) => {
                 </div>
 
                 <div className="space-y-2">
+                  <Label className="text-white">Genre</Label>
+                  <Input
+                    value={songMetadata.genre}
+                    onChange={(e) => setSongMetadata({...songMetadata, genre: e.target.value})}
+                    placeholder="Enter genre (optional)"
+                    className="bg-gray-800 border-gray-700 text-white"
+                  />
+                </div>
+
+                <div className="space-y-2">
                   <Label className="text-white">Cover Art</Label>
                   <div className="flex items-center space-x-4">
                     {songMetadata.cover ? (
@@ -280,19 +318,12 @@ const SongUploadModal = ({ isOpen, onClose, onSongUploaded }) => {
                     )}
                     <Button
                       variant="outline"
-                      onClick={() => coverInputRef.current?.click()}
+                      onClick={handleCoverFileSelect}
                       className="border-gray-600 text-white hover:bg-gray-800"
                     >
                       {songMetadata.cover ? 'Change Cover' : 'Add Cover'}
                     </Button>
                   </div>
-                  <input
-                    ref={coverInputRef}
-                    type="file"
-                    accept="image/*"
-                    onChange={handleCoverSelect}
-                    className="hidden"
-                  />
                 </div>
               </div>
 
@@ -305,7 +336,7 @@ const SongUploadModal = ({ isOpen, onClose, onSongUploaded }) => {
                   Back
                 </Button>
                 <Button
-                  onClick={simulateUpload}
+                  onClick={handleUpload}
                   disabled={!songMetadata.title || !songMetadata.artist}
                   className="bg-green-500 hover:bg-green-600 text-black"
                 >

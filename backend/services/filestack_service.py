@@ -47,11 +47,21 @@ class FilestackService:
             response.raise_for_status()
             
             result = response.json()
-            logger.info(f"File uploaded successfully: {result.get('handle')}")
+            
+            # Handle different response formats from Filestack API
+            handle = result.get('handle')
+            url = result.get('url')
+            
+            # If no handle but we have URL, extract handle from URL
+            if not handle and url:
+                # URL format: https://cdn.filestackcontent.com/HANDLE
+                handle = url.split('/')[-1] if url else None
+            
+            logger.info(f"File uploaded successfully: {handle}")
             
             return {
-                'handle': result.get('handle'),
-                'url': result.get('url'),
+                'handle': handle,
+                'url': url,
                 'filename': filename,
                 'size': len(file_data),
                 'mimetype': content_type

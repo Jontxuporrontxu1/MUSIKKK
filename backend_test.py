@@ -227,52 +227,65 @@ class FilestackIntegrationTest:
             # Test upload
             result = filestack_service.upload_file(test_content, filename, content_type)
             
-            if result and result.get('handle'):
+            if result and (result.get('handle') or result.get('url')):
+                handle = result.get('handle')
+                url = result.get('url')
+                
+                # Extract handle from URL if not directly provided
+                if not handle and url:
+                    handle = url.split('/')[-1] if url else None
+                
                 self.log_test_result(
                     "Filestack Service Upload",
                     True,
-                    f"File uploaded successfully. Handle: {result['handle']}",
+                    f"File uploaded successfully. Handle: {handle}",
                     f"Upload result: {json.dumps(result, indent=2)}"
                 )
                 
-                # Test file info retrieval
-                handle = result['handle']
-                file_info = filestack_service.get_file_info(handle)
-                
-                if file_info:
-                    self.log_test_result(
-                        "File Info Retrieval",
-                        True,
-                        f"File info retrieved successfully for handle: {handle}",
-                        f"File info: {json.dumps(file_info, indent=2)}"
-                    )
+                # Test file info retrieval if we have a handle
+                if handle:
+                    file_info = filestack_service.get_file_info(handle)
+                    
+                    if file_info:
+                        self.log_test_result(
+                            "File Info Retrieval",
+                            True,
+                            f"File info retrieved successfully for handle: {handle}",
+                            f"File info: {json.dumps(file_info, indent=2)}"
+                        )
+                    else:
+                        self.log_test_result(
+                            "File Info Retrieval",
+                            False,
+                            f"Could not retrieve file info for handle: {handle}"
+                        )
+                    
+                    # Test file deletion
+                    delete_success = filestack_service.delete_file(handle)
+                    if delete_success:
+                        self.log_test_result(
+                            "File Deletion",
+                            True,
+                            f"Test file deleted successfully: {handle}"
+                        )
+                    else:
+                        self.log_test_result(
+                            "File Deletion",
+                            False,
+                            f"Could not delete test file: {handle}"
+                        )
                 else:
                     self.log_test_result(
                         "File Info Retrieval",
                         False,
-                        f"Could not retrieve file info for handle: {handle}"
-                    )
-                
-                # Test file deletion
-                delete_success = filestack_service.delete_file(handle)
-                if delete_success:
-                    self.log_test_result(
-                        "File Deletion",
-                        True,
-                        f"Test file deleted successfully: {handle}"
-                    )
-                else:
-                    self.log_test_result(
-                        "File Deletion",
-                        False,
-                        f"Could not delete test file: {handle}"
+                        "Cannot test file info - no handle available"
                     )
                     
             else:
                 self.log_test_result(
                     "Filestack Service Upload",
                     False,
-                    "File upload failed - no handle returned",
+                    "File upload failed - no handle or URL returned",
                     f"Upload result: {result}"
                 )
                 

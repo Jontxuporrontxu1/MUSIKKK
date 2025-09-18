@@ -152,28 +152,37 @@ class FilestackIntegrationTest:
             
             if response.status_code == 200:
                 result = response.json()
+                # Filestack API returns URL instead of handle in some cases
                 handle = result.get('handle')
-                if handle:
+                url = result.get('url')
+                
+                if handle or url:
+                    # Extract handle from URL if not directly provided
+                    if not handle and url:
+                        # URL format: https://cdn.filestackcontent.com/HANDLE
+                        handle = url.split('/')[-1] if url else None
+                    
                     self.log_test_result(
                         "API Key Validation",
                         True,
-                        f"API key is valid. Test file uploaded with handle: {handle}",
+                        f"API key is valid. File uploaded successfully. Handle: {handle}",
                         f"Response: {json.dumps(result, indent=2)}"
                     )
                     
-                    # Clean up test file
-                    try:
-                        delete_url = f"https://www.filestackapi.com/api/file/{handle}?key={api_key}"
-                        delete_response = requests.delete(delete_url, timeout=10)
-                        if delete_response.status_code == 200:
-                            logger.info("Test file cleaned up successfully")
-                    except Exception as cleanup_error:
-                        logger.warning(f"Could not clean up test file: {cleanup_error}")
+                    # Clean up test file if we have a handle
+                    if handle:
+                        try:
+                            delete_url = f"https://www.filestackapi.com/api/file/{handle}?key={api_key}"
+                            delete_response = requests.delete(delete_url, timeout=10)
+                            if delete_response.status_code == 200:
+                                logger.info("Test file cleaned up successfully")
+                        except Exception as cleanup_error:
+                            logger.warning(f"Could not clean up test file: {cleanup_error}")
                 else:
                     self.log_test_result(
                         "API Key Validation",
                         False,
-                        "API responded but no handle returned",
+                        "API responded but no handle or URL returned",
                         f"Response: {response.text}"
                     )
             else:
